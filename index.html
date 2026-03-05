@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TSK-11 | Always Flying Sport Psychology</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .option-input:checked + label {
+            background-color: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+            transform: scale(1.05);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .score-gradient {
+            transition: width 0.5s ease-in-out, background-color 0.5s ease;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-2xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Escala de Tampa (TSK-11)</h1>
+            <p class="text-blue-600 font-semibold tracking-wide uppercase text-sm">Always Flying Sport Psychology</p>
+            <div class="w-24 h-1 bg-blue-500 mx-auto mt-4 rounded-full"></div>
+        </header>
+
+        <div class="glass-card rounded-2xl shadow-xl p-6 md:p-8 mb-8">
+            <p class="text-slate-600 italic mb-8 text-center border-b pb-6">
+                Por favor, responde a cada afirmación indicando tu grado de acuerdo actual, donde <br>
+                <span class="font-bold text-slate-800">1</span> es "Total desacuerdo" y <span class="font-bold text-slate-800">4</span> es "Total acuerdo".
+            </p>
+
+            <form id="tsk-form" class="space-y-8">
+                <div id="questions-container" class="space-y-10">
+                    <!-- Questions will be injected here -->
+                </div>
+
+                <!-- Result Section -->
+                <div class="mt-12 p-8 bg-slate-50 rounded-2xl border border-slate-200 text-center">
+                    <h2 class="text-lg font-semibold text-slate-700 mb-4">Tu Resultado</h2>
+                    
+                    <div class="flex items-center justify-center mb-2">
+                        <span id="total-score" class="text-6xl font-black text-blue-600">11</span>
+                        <span class="text-2xl text-slate-400 ml-2 font-light">/ 44</span>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="w-full bg-slate-200 h-3 rounded-full mb-4 overflow-hidden">
+                        <div id="score-bar" class="score-gradient h-full bg-green-500" style="width: 0%"></div>
+                    </div>
+
+                    <p id="interpretation" class="text-xl font-bold text-slate-800 mb-6 uppercase tracking-tight"></p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <button type="button" onclick="copyReport()" class="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-xl transition-all active:scale-95 shadow-lg shadow-blue-200">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                            </svg>
+                            Copiar Reporte
+                        </button>
+                        
+                        <button type="button" onclick="resetForm()" class="flex items-center justify-center gap-2 bg-white border-2 border-slate-200 hover:bg-slate-50 text-slate-600 font-bold py-4 px-6 rounded-xl transition-all">
+                            Reiniciar Test
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full shadow-2xl opacity-0 transition-opacity pointer-events-none flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+            </svg>
+            <span id="toast-message">Resultado copiado</span>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            "Tengo miedo de lesionarme si hago ejercicio físico.",
+            "Si me dejara vencer por el dolor, el dolor aumentaría.",
+            "Mi cuerpo me está diciendo que tengo algo serio.",
+            "Tener dolor siempre quiere decir que en el cuerpo hay una lesión.",
+            "Tengo miedo a lesionarme sin querer.",
+            "Lo más seguro para evitar el dolor es no hacer movimientos innecesarios.",
+            "No me dolería tanto si no tuviese algo serio en mi cuerpo.",
+            "El dolor me dice cuándo debo parar para no lesionarme.",
+            "No es seguro para mí hacer actividades físicas.",
+            "No puedo hacer lo que la gente normal hace por riesgo a lesionarme.",
+            "Nadie debería hacer actividades físicas cuando tiene dolor."
+        ];
+
+        const container = document.getElementById('questions-container');
+
+        // Render Questions
+        questions.forEach((q, index) => {
+            const div = document.createElement('div');
+            div.className = 'question-group';
+            div.innerHTML = `
+                <div class="mb-4 flex items-start gap-4">
+                    <span class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm">
+                        ${index + 1}
+                    </span>
+                    <p class="text-slate-800 font-semibold text-lg leading-snug">${q}</p>
+                </div>
+                <div class="grid grid-cols-4 gap-3">
+                    ${[1, 2, 3, 4].map(num => `
+                        <div class="relative">
+                            <input type="radio" 
+                                   name="q${index}" 
+                                   id="q${index}_${num}" 
+                                   value="${num}" 
+                                   class="option-input hidden" 
+                                   ${num === 1 ? 'checked' : ''} 
+                                   onchange="calculateScore()">
+                            <label for="q${index}_${num}" 
+                                   class="block text-center py-3 rounded-xl border-2 border-slate-100 bg-white text-slate-500 font-bold cursor-pointer transition-all hover:bg-slate-50">
+                                ${num}
+                            </label>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            container.appendChild(div);
+        });
+
+        function calculateScore() {
+            const form = document.getElementById('tsk-form');
+            const formData = new FormData(form);
+            let total = 0;
+            for (let value of formData.values()) {
+                total += parseInt(value);
+            }
+
+            const scoreDisplay = document.getElementById('total-score');
+            const scoreBar = document.getElementById('score-bar');
+            const interpText = document.getElementById('interpretation');
+
+            scoreDisplay.innerText = total;
+            
+            // Percentage for bar (Min 11, Max 44)
+            const percentage = ((total - 11) / (44 - 11)) * 100;
+            scoreBar.style.width = `${percentage}%`;
+
+            let interp = "";
+            let colorClass = "";
+
+            if (total >= 31) {
+                interp = "Kinesiofobia Elevada";
+                colorClass = "bg-red-500";
+                scoreDisplay.style.color = "#ef4444";
+            } else if (total >= 22) {
+                interp = "Miedo Moderado al Movimiento";
+                colorClass = "bg-orange-500";
+                scoreDisplay.style.color = "#f97316";
+            } else {
+                interp = "Kinesiofobia Baja";
+                colorClass = "bg-green-500";
+                scoreDisplay.style.color = "#22c55e";
+            }
+
+            scoreBar.className = `score-gradient h-full ${colorClass}`;
+            interpText.innerText = interp;
+            interpText.style.color = scoreDisplay.style.color;
+        }
+
+        function copyReport() {
+            const score = document.getElementById('total-score').innerText;
+            const interp = document.getElementById('interpretation').innerText;
+            const text = `📊 RESULTADO TEST TSK-11 (Kinesiofobia)\n━━━━━━━━━━━━━━━━━━━━\n👤 Usuario: [Completar Nombre]\n📈 Puntuación: ${score}/44\n📝 Interpretación: ${interp}\n\nEnviado desde Always Flying Sport Psychology`;
+
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast("¡Reporte copiado al portapapeles!");
+            } catch (err) {
+                showToast("Error al copiar");
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function resetForm() {
+            const inputs = document.querySelectorAll('input[type="radio"]');
+            inputs.forEach(input => {
+                if (input.value === "1") input.checked = true;
+                else input.checked = false;
+            });
+            calculateScore();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast("Test reiniciado");
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = message;
+            toast.style.opacity = '1';
+            setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 3000);
+        }
+
+        // Initialize
+        window.onload = calculateScore;
+    </script>
+</body>
+</html>
